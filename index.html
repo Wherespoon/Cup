@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>水杯吹牛</title>
+<meta name="claude:search" content="A bluffing and guessing game for one to four players in Traditional Chinese, like liar's dice with water. Pick one of eight glasses (300 to 700 cc) or a mystery glass, pour real-looking simulated water by feel, claim how many grams are inside, or call the bluff (alone or together) and weigh it on a kitchen scale. A second mode, Honest, lets everyone guess the weight and the closest wins. Connect one phone each with a room code, or pass one phone around. Everything works by tapping. Clean 3D tabletop.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head><body>
+<header><h1>水杯吹牛</h1><button id="snd" class="q" aria-pressed="true">音效 開</button><button id="how" class="q">玩法</button><button id="quit" class="q" hidden>重開</button></header>
+<ol id="seats" aria-label="玩家"></ol>
+<div id="stage"><canvas id="view" aria-label="電子秤上的玻璃杯"></canvas><button id="pour" aria-label="按住水壺倒水，往上滑倒快一點" hidden></button><div id="tag" hidden></div><p id="wait" role="status" hidden></p><p id="load">正在擺桌子…</p></div>
+<main id="panel" aria-live="polite"></main>
+<section id="net" hidden></section>
+<dialog id="rules" aria-labelledby="rt"><h2 id="rt">怎麼玩</h2>
+<p>手指按住右上方的水壺倒水，往上滑倒快一點，放開就停。沒有人看得到克數，倒的人也一樣。</p>
+<h3>吹牛</h3>
+<ol><li>這局先倒的人選杯子。輪流倒水，再喊「現在杯裡有幾克」，要騙人也行。</li>
+<li>不相信上一個人，就不要倒水，直接抓。3、4 人玩時，其他人可以一起抓。</li>
+<li>誤差 30 克以內算老實，超過就是吹牛。</li>
+<li>吹牛被抓到，賠給每個抓的人，一人 1 分（通賠）。沒吹牛，每個抓的人都賠他 1 分（通吃）。</li>
+<li>倒到滿出來，賠給所有人。輸的人下一局先倒。</li></ol>
+<h3>誠實</h3>
+<ol><li>一個人選杯子和倒水，每局輪流換人。</li>
+<li>所有人都猜幾克，最接近的人贏。</li></ol>
+<p>分數寫在名字後面，第一名是紅字。誠實猜得最準的人得 1 分。</p>
+<p>每個杯子形狀不同，山、厚底和圓肚都會騙眼睛。</p><button id="ok" class="b">知道了</button></dialog>
+<script type="module" src="main.js"></script>
+</body></html>
