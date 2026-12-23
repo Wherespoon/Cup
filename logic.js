@@ -18,7 +18,7 @@ export function newRound(G) {
   return setCup(G, G.cupId);
 }
 function setCup(G, id) { G.cupId = id; G.cup = CUPS.find(c => c.id === id).cc; return G; }
-export const lastClaim = G => G.moves.length ? G.moves.at(-1).c : 0;
+export const lastClaim = G => G.moves.length ? G.moves[G.moves.length - 1].c : 0;
 export const canCatch = G => G.moves.length > 0 && G.now === 0;
 export const honest = (level, c) => Math.abs(Math.round(level) - c) <= R.near;
 export function pour(G, g) {
@@ -33,7 +33,7 @@ export function claim(G, c) { G.moves.push({ p: G.turn, g: G.now, c }); G.now = 
 // who still has to answer: join a catch, guess, or simply play
 export function waiting(G) {
   const all = G.names.map((_, p) => p);
-  if (G.join) return all.filter(p => p !== G.moves.at(-1).p && !(p in G.join));
+  if (G.join) return all.filter(p => p !== G.moves[G.moves.length - 1].p && !(p in G.join));
   if (G.phase === 'guess') return all.filter(p => G.guess[p] == null);
   return [G.turn];
 }
@@ -57,12 +57,12 @@ export function weigh(G) {
     const off = G.guess.map(c => Math.abs(Math.round(G.level) - c)), best = Math.min(...off), won = off.flatMap((d, p) => d === best ? [p] : []);
     won.forEach(p => G.score[p]++); G.end = { why: 'guess', off, won, claim: G.guess[won[0]], level: G.level }; return;
   }
-  const m = G.moves.at(-1), team = Object.keys(G.join || {}).map(Number).filter(p => G.join[p]);
+  const m = G.moves[G.moves.length - 1], team = Object.keys(G.join || {}).map(Number).filter(p => G.join[p]);
   finish(G, 'catch', honest(G.level, m.c) ? G.turn : m.p, team);
 }
 // the one player settles with every other player involved, one point each
 function finish(G, why, loser, team) {
-  const one = why === 'spill' ? loser : G.moves.at(-1).p, win = why === 'catch' && loser !== one || G.n === 1, delta = Array(G.n).fill(0);
+  const one = why === 'spill' ? loser : G.moves[G.moves.length - 1].p, win = why === 'catch' && loser !== one || G.n === 1, delta = Array(G.n).fill(0);
   if (G.n > 1) for (const p of team) { delta[p] += win ? -1 : 1; delta[one] += win ? 1 : -1; }
   delta.forEach((d, p) => G.score[p] += d);
   G.end = { why, loser, one, team, win, delta, claim: lastClaim(G), level: G.level };

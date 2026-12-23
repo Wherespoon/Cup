@@ -38,13 +38,16 @@
 python3 -m http.server 8000
 ```
 
-再用瀏覽器開 http://localhost:8000 。需要連網載入 three.js 和字型。
+再用瀏覽器開 http://localhost:8000 。需要連網載入字型；連線玩時還要載入 PeerJS。
+
+支援 iOS 15 以上的 Safari。
 
 ## 檔案
 
 - `index.html`、`style.css`、`main.js`：畫面與流程
 - `net.js`：手機連線
 - `logic.js`：規則。容許誤差、壺的容量在 `R`
+- `three.js`：three.js 0.180，只留用到的部分，用 esbuild 轉成 Safari 15 看得懂的寫法，不要手改
 - `fluid.js`：水的物理（水柱、水面波動、水花、氣泡、溢出），體積守恆
 - `scene.js`：3D 場景與玻璃、水的材質（three.js）
 - `cups.js`、`model.js`、`shadow.png`：由 Blender 匯出，不要手改

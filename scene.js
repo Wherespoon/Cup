@@ -1,9 +1,8 @@
-import * as THREE from 'three';
+import * as THREE from './three.js';
 import model from './model.js';
 import { SHAPES } from './cups.js';
 import { makeCup, makeFluid } from './fluid.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const { GLTFLoader, RoomEnvironment } = THREE;
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -112,7 +111,7 @@ export async function makeScene(canvas, tag, grip, inset) {
   const PT = { a: [8, 0, 60, 14], g: [8, 61, 60, 14], d: [8, 122, 60, 14], f: [0, 8, 14, 58], b: [62, 8, 14, 58], e: [0, 70, 14, 58], c: [62, 70, 14, 58] };
   function lcd(v) {
     x.fillStyle = '#c3d6b8'; x.fillRect(0, 0, 752, 192);
-    [...String(v).padStart(3)].forEach((ch, i) => { for (const k in PT) { const [a, b, w, h] = PT[k]; x.fillStyle = SEG[ch].includes(k) ? '#14221b' : '#b8ccad'; x.beginPath(); x.roundRect(250 + i * 104 + a, 28 + b, w, h, 6); x.fill(); } });
+    [...String(v).padStart(3)].forEach((ch, i) => { for (const k in PT) { const [a, b, w, h] = PT[k]; x.fillStyle = SEG[ch].includes(k) ? '#14221b' : '#b8ccad'; x.beginPath(); (x.roundRect ? x.roundRect.bind(x) : x.rect.bind(x))(250 + i * 104 + a, 28 + b, w, h, 6); x.fill(); } });
     x.fillStyle = '#14221b'; x.font = '700 76px sans-serif'; x.fillText('g', 590, 160); lt.needsUpdate = true;
   }
 

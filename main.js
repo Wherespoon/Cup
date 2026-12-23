@@ -9,7 +9,7 @@ const store = { get(k) { try { return JSON.parse(localStorage.getItem('wb-' + k)
 
 // ---------- sound
 let ac, noise, on = store.get('snd') !== false;
-function audio() { if (!on) return null; try { ac ??= new AudioContext(); if (ac.state === 'suspended') ac.resume(); } catch {} return ac; }
+function audio() { if (!on) return null; try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch {} return ac; }
 function beep(f, d = .07, v = .05, type = 'sine') { const a = audio(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(.0001, a.currentTime + d); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d); }
 function hiss(go) {
   if (noise) { noise.g.gain.setTargetAtTime(0, ac.currentTime, .04); noise.s.stop(ac.currentTime + .3); noise = null; }
@@ -19,7 +19,8 @@ function hiss(go) {
 }
 const label = () => { $('snd').textContent = on ? '音效 開' : '音效 關'; $('snd').setAttribute('aria-pressed', on); }; label();
 $('snd').onclick = () => { on = !on; if (!on) hiss(false); store.set('snd', on); label(); beep(700); };
-$('how').onclick = () => $('rules').showModal(); $('ok').onclick = () => $('rules').close();
+const rules = open => { const d = $('rules'); d.showModal ? (open ? d.showModal() : d.close()) : d.toggleAttribute('open', open); }; // plain fallback before iOS 15.4
+$('how').onclick = () => rules(true); $('ok').onclick = () => rules(false);
 
 // ---------- state
 let G = null, V = null, run = 0, pick = 0, choice = store.get('cup') || 'mountain', count = store.get('count') || 3, game = store.get('game') || 'bluff', spin = 0;
@@ -36,7 +37,7 @@ function seats() {
   $('seats').replaceChildren(...G.names.map((_, p) => { const li = el('li', {}, el('span', { textContent: nm(p) }), G.n > 1 ? el('b', { textContent: String(pt[p]).replace('-', '−') }) : null); if (race && pt[p] === best) li.classList.add('top'); li.style.setProperty('--c', COL[p]); li.style.setProperty('--t', p === 1 ? '#10232b' : '#fff'); if (at.includes(p)) { li.classList.add(!G.end && mine(p) ? 'on' : 'at'); li.setAttribute('aria-current', 'true'); } return li; }));
 }
 const top = () => G.pick === 'mystery' ? R.most : G.cup; // a mystery glass does not give its size away
-const said = () => { const m = G.moves.at(-1); return m ? el('p', { className: 'said' }, `${nm(m.p)}喊 `, el('strong', { textContent: m.c }), ' 克') : null; };
+const said = () => { const m = G.moves[G.moves.length - 1]; return m ? el('p', { className: 'said' }, `${nm(m.p)}喊 `, el('strong', { textContent: m.c }), ' 克') : null; };
 
 // ---------- start screen
 function menu() {
@@ -50,7 +51,7 @@ function menu() {
 }
 $('quit').onclick = menu;
 function begin(mode, n, names) { clearInterval(spin); G = L.newGame(mode, n, choice, game); if (names) G.names = names; if (mode !== 'net') firstRules(); round(); }
-function firstRules() { if (!store.get('seen4')) { store.set('seen4', 1); $('rules').showModal(); } }
+function firstRules() { if (!store.get('seen4')) { store.set('seen4', 1); rules(true); } }
 
 // ---------- one phone each
 const canNet = !/claude/.test(location.hostname) && !window.claude && 'RTCPeerConnection' in window, PAGE = 'https://wherespoon.github.io/Cup/';
@@ -103,7 +104,7 @@ const hooks = {
     else if (m.t === 'sync') { $('net').hidden = true; clearInterval(spin); G = m.G; run++; settle(); seats(); V?.setCup(G.cupId); V?.rockColor(G.round - 1); V?.level(G.level); G.end ? result() : next(); }
     else if (!G) return;
     else if (m.t === 'flow') { if (pend) { run++; next(); } if (V?.out) V.jugIn(COL[G.turn]); hiss(m.q > 0); V?.flow(m.q, m.h); if (m.q > 0 || m.lv) V?.sync(m.lv); }
-    else if (m.t === 'claim') { G = m.G; const k = G.moves.at(-1); hiss(false); V?.flow(0, false); V?.sync(G.level); after(k.p, k.c); }
+    else if (m.t === 'claim') { G = m.G; const k = G.moves[G.moves.length - 1]; hiss(false); V?.flow(0, false); V?.sync(G.level); after(k.p, k.c); }
     else if (m.t === 'state') { G = m.G; moved(); }
     else if (m.t === 'spill') { G = m.G; spill(true); }
   },
@@ -134,7 +135,7 @@ function moved() {
   L.ready(G) ? weigh() : next();
 }
 function joinIn() {
-  calm(); seats(); V?.jugOut(); const w = asked(), p = G.mode === 'pass' ? w[0] : S, m = G.moves.at(-1), who = Object.keys(G.join).filter(q => G.join[q]).map(nm).join('、');
+  calm(); seats(); V?.jugOut(); const w = asked(), p = G.mode === 'pass' ? w[0] : S, m = G.moves[G.moves.length - 1], who = Object.keys(G.join).filter(q => G.join[q]).map(nm).join('、');
   const head = el('h2', { textContent: `${who}抓${nm(m.p)}：${m.c} 克` });
   if (!w.includes(p)) return show(head, el('p', { textContent: '等其他人決定要不要一起抓' }));
   const say = v => e => { e.currentTarget.parentNode.querySelectorAll('button').forEach(b => b.disabled = true); act('join', v, p); };
@@ -172,16 +173,19 @@ function dial(most, from, ok) {
   const num = el('output', { id: 'num', ariaLabel: '幾克' }), bar = el('input', { id: 'bar', type: 'range', min: 1, max: most, ariaLabel: '拉動選擇克數' });
   const minus = btn('', '−', '', null, 'less'), plus = btn('', '+', '', null, 'more'), go = btn('w', '✓', '', () => ok(pick), 'claim');
   minus.ariaLabel = '少 1 克'; plus.ariaLabel = '多 1 克'; go.ariaLabel = '就是這個數字';
-  const set = v => { pick = Math.max(1, Math.min(most, Math.round(v) || 1)); num.textContent = pick; bar.value = pick; };
+  const set = v => { pick = Math.max(1, Math.min(most, Math.round(v) || 1)); num.textContent = pick; bar.value = pick; const k = (pick - 1) / (most - 1); bar.style.setProperty('--v', `calc(24px + (100% - 48px) * ${k})`); };
   for (const [b, d] of [[minus, -1], [plus, 1]]) { let t; b.onclick = () => set(pick + d); b.onpointerdown = () => { clearInterval(t); let n = 0; t = setInterval(() => { if (b.disabled || !b.isConnected) return clearInterval(t); if (++n > 4) set(pick + d * (n > 24 ? 5 : 1)); }, 70); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => clearInterval(t); b.oncontextmenu = e => e.preventDefault(); } // tap = 1 g, hold = keep going
-  bar.oninput = () => set(+bar.value); set(from);
+  bar.oninput = () => set(+bar.value);
+  let on = false; const slide = e => { const b = bar.getBoundingClientRect(); set(1 + (most - 1) * Math.max(0, Math.min(1, (e.clientX - b.left - 24) / (b.width - 48)))); }; // press anywhere on the bar, not only the knob
+  bar.onpointerdown = e => { if (bar.disabled) return; e.preventDefault(); on = true; try { bar.setPointerCapture(e.pointerId); } catch {} slide(e); };
+  bar.onpointermove = e => { if (on && !bar.disabled) slide(e); }; bar.onpointerup = bar.onpointercancel = bar.onlostpointercapture = () => { on = false; }; bar.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); set(from);
   return { bar, row: el('div', { className: 's' }, minus, num, plus, go), on(y) { go.disabled = minus.disabled = plus.disabled = bar.disabled = !y; num.classList.toggle('off', !y); } };
 }
 
 // ---------- your turn: press and hold the jug, then set a number. Grams are never shown.
 function myTurn() {
   const me = run, p = G.turn, l = L.lastClaim(G), most = top(); seats(); V?.jugIn(COL[p]);
-  const w = $('pour'), k = l && G.n > 1 ? btn('k', '抓！', `${nm(G.moves.at(-1).p)}喊 ${l} 克`, () => { if (busy || !L.canCatch(G)) return; busy = true; k.disabled = true; act('catch', 0, p); }, 'catch') : null;
+  const w = $('pour'), k = l && G.n > 1 ? btn('k', '抓！', `${nm(G.moves[G.moves.length - 1].p)}喊 ${l} 克`, () => { if (busy || !L.canCatch(G)) return; busy = true; k.disabled = true; act('catch', 0, p); }, 'catch') : null;
   const d = G.phase ? null : dial(most, l || 100, done), full = G.phase ? btn('w', '倒好了', '', done, 'claim') : null;
   const f = makeFlow(), out = sender(); let y0 = 0, busy = false;
   const draw = () => { if (k) k.disabled = !L.canCatch(G) || busy; const ok = G.now > .5 && !busy; d ? d.on(ok) : full.disabled = !ok; V?.hint(!busy && G.now <= .5); };
